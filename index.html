@@ -75,15 +75,15 @@ main{padding:24px 16px 48px}
 function trackHTML(p,code){
   const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const d=iso=>{if(!iso)return '';const x=new Date(iso);return x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
-  const ST=['Commande pièce effectuée','Réception de la commande','En réparation','Votre appareil est prêt'];
-  if(!p)return `<div class="trackcard"><h1 style="font-size:28px">Suivi introuvable</h1><p>Aucune réparation ne correspond pour l'instant au numéro <b>${e(code||'')}</b>.</p><p style="margin-bottom:0">Si votre bon vient d'être signé, patientez quelques minutes : cette page vérifie toute seule et affichera le suivi dès qu'il sera en ligne. Sinon, vérifiez le numéro (format CP-XXXX-XXXX) ou contactez la boutique.</p></div>`;
+  const ST=(p&&p.etapes)||['Commande pièce effectuée','Réception de la commande','En réparation','Votre appareil est prêt'],C=p&&p.type==='commande';
+  if(!p)return `<div class="trackcard"><h1 style="font-size:28px">Suivi introuvable</h1><p>Aucun suivi ne correspond pour l'instant au numéro <b>${e(code||'')}</b>.</p><p style="margin-bottom:0">Si votre bon vient d'être signé, patientez quelques minutes : cette page vérifie toute seule et affichera le suivi dès qu'il sera en ligne. Sinon, vérifiez le numéro (format CP-XXXX-XXXX) ou contactez la boutique.</p></div>`;
   let n=0;while(n<4&&p.steps&&p.steps[n])n++;
   const eur=v=>(Number(v)||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
-  return `<div class="trackcard"><p style="margin:0;color:#625d53;font-weight:700">Suivi de réparation</p><div class="tcode">${e(p.code)}</div>
+  return `<div class="trackcard"><p style="margin:0;color:#625d53;font-weight:700">${e(p.titre||'Suivi de réparation')}</p><div class="tcode">${e(p.code)}</div>
   <h1 style="font-size:clamp(26px,6vw,34px);margin:6px 0 2px">${e(p.appareil)}</h1><p style="margin:0;color:#625d53">${e(p.couleur)}${p.reparation?' · '+e(p.reparation):''}</p>
-  <p style="margin:8px 0 0;font-size:14px;color:#625d53">Déposé le ${e(d(p.depose))} · Dossier ${e(p.numero)}</p>
+  <p style="margin:8px 0 0;font-size:14px;color:#625d53">${C?'Commandé':'Déposé'} le ${e(d(p.depose))} · Dossier ${e(p.numero)}</p>
   <ol class="tsteps">${ST.map((s,i)=>`<li class="${i<n?'ok':''} ${i===n?'cur':''}"><span class="dot">${i<n?'✓':i+1}</span><span><b>${s}</b><small>${i<n?e(d(p.steps[i])):i===n?'Étape en cours…':'À venir'}</small></span></li>`).join('')}</ol>
-  ${p.rendu?`<div class="ready">Appareil récupéré le ${e(d(p.rendu))}. Merci de votre confiance !</div>`:n===4?`<div class="ready">Bonne nouvelle ${e(p.prenom)} ! Votre appareil est prêt, vous pouvez venir le récupérer${p.reste>0?' (reste à payer : '+e(eur(p.reste))+')':''}.</div>`:''}
+  ${p.rendu?`<div class="ready">${C?'Téléphone':'Appareil'} récupéré le ${e(d(p.rendu))}. Merci de votre confiance !</div>`:n===4?`<div class="ready">Bonne nouvelle ${e(p.prenom)} ! ${C?'Votre téléphone est arrivé':'Votre appareil est prêt'}, vous pouvez venir le récupérer${p.reste>0?' (reste à payer : '+e(eur(p.reste))+')':''}.</div>`:''}
   <p style="margin:18px 0 0;font-size:14px;color:#625d53">${e(p.shop.shop)}${p.shop.adresse||p.shop.ville?' · '+e([p.shop.adresse,p.shop.ville].filter(Boolean).join(', ')):''}${p.shop.tel?` · <a href="tel:${e(String(p.shop.tel).replace(/\s/g,''))}">${e(p.shop.tel)}</a>`:''}</p></div>`}
 
 (function () {
