@@ -76,7 +76,7 @@ function trackHTML(p,code){
   const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const d=iso=>{if(!iso)return '';const x=new Date(iso);return x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
   const ST=['Commande pièce effectuée','Réception de la commande','En réparation','Votre appareil est prêt'];
-  if(!p)return `<div class="trackcard"><h1 style="font-size:28px">Suivi introuvable</h1><p>Aucune réparation ne correspond au numéro <b>${e(code||'')}</b>. Vérifiez le numéro (format CP-XXXX-XXXX) ou contactez la boutique.</p></div>`;
+  if(!p)return `<div class="trackcard"><h1 style="font-size:28px">Suivi introuvable</h1><p>Aucune réparation ne correspond pour l'instant au numéro <b>${e(code||'')}</b>.</p><p style="margin-bottom:0">Si votre bon vient d'être signé, patientez quelques minutes : cette page vérifie toute seule et affichera le suivi dès qu'il sera en ligne. Sinon, vérifiez le numéro (format CP-XXXX-XXXX) ou contactez la boutique.</p></div>`;
   let n=0;while(n<4&&p.steps&&p.steps[n])n++;
   const eur=v=>(Number(v)||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
   return `<div class="trackcard"><p style="margin:0;color:#625d53;font-weight:700">Suivi de réparation</p><div class="tcode">${e(p.code)}</div>
@@ -120,16 +120,18 @@ function trackHTML(p,code){
   async function charger() {
     var p = null;
     try {
-      var r = await fetch((await fichier(code)) + '?t=' + Date.now(), {cache: 'no-store'});
+      var base = location.pathname;
+      if (!/\/$/.test(base)) base = /\.html?$/.test(base) ? base.replace(/[^\/]*$/, '') : base + '/';
+      var r = await fetch(base + (await fichier(code)) + '?t=' + Date.now(), {cache: 'no-store'});
       if (r.ok) p = await dechiffrer(code, await r.json());
     } catch (e) { p = null; }
     out.innerHTML = trackHTML(p, code);
-    document.getElementById('maj').textContent = p ? 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + ' · se rafraîchit tout seul' : '';
+    document.getElementById('maj').textContent = (p ? 'Mis à jour à ' : 'Dernière vérification à ') + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + ' · se rafraîchit tout seul';
+    clearTimeout(window.__t); window.__t = setTimeout(charger, p ? 60000 : 30000);
   }
   if (!code) return formulaire();
   if (!window.crypto || !crypto.subtle) { out.innerHTML = '<div class="trackcard"><p>Votre navigateur est trop ancien pour afficher le suivi. Essayez avec un autre navigateur.</p></div>'; return; }
   charger();
-  setInterval(charger, 60000);
 })();
 </script>
 </body>
